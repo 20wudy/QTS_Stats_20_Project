@@ -12,7 +12,8 @@
 # 6. Stop trading when the round ends.
 # 7. Include one random trading bot.
 
-# Call once at the start of each round using the player's starting cash.
+
+# Call once at the start of each round using the player's starting cash amount.
 init_bots <- function(starting_cash, tickers) {
   account <- list(
     cash = starting_cash,
@@ -22,7 +23,8 @@ init_bots <- function(starting_cash, tickers) {
   list(
     accounts = list(random = account, news = account),
     last_check = 0,
-    last_news_id = 0
+    last_news_id = 0,
+    previous_prices = numeric()
   )
 }
 
@@ -40,6 +42,8 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL) {
   
   bots$last_check <- elapsed
   prices <- prices[is.finite(prices) & prices > 0]
+  previous_prices <- bots$previous_prices
+  bots$previous_prices <- prices
   
   random_account <- bots$accounts$random
   random_tickers <- intersect(names(prices), names(random_account$holdings))
@@ -54,25 +58,37 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL) {
     }
   }
   
-  if (is.null(news) || news$event_id <= bots$last_news_id) {
-    return(bots)
-  }
-  bots$last_news_id <- news$event_id
-  
   news_account <- bots$accounts$news
   tracked_tickers <- intersect(names(prices), names(news_account$holdings))
-  affected <- intersect(news$tickers, tracked_tickers)
+  dip_candidates <- tracked_tickers
   
-  if (news$price_change > 0) {
-    affordable <- affected[prices[affected] <= news_account$cash]
-    if (length(affordable) > 0) {
-      bots$accounts$news <- trade(news_account, affordable[[1L]], "buy", 1L)
+  if (!is.null(news) && news$event_id > bots$last_news_id) {
+    bots$last_news_id <- news$event_id
+    affected <- intersect(news$tickers, tracked_tickers)
+    
+    if (news$price_change > 0) {
+      affordable <- affected[prices[affected] <= news_account$cash]
+      if (length(affordable) > 0) {
+        bots$accounts$news <- trade(news_account, affordable[[1L]], "buy", 1L)
+        return(bots)
+      }
+    } else if (news$price_change < 0) {
+      dip_candidates <- setdiff(dip_candidates, affected)
+      held <- affected[news_account$holdings[affected] > 0]
+      if (length(held) > 0) {
+        bots$accounts$news <- trade(news_account, held[[1L]], "sell", 1L)
+        return(bots)
+      }
     }
-  } else if (news$price_change < 0) {
-    held <- affected[news_account$holdings[affected] > 0]
-    if (length(held) > 0) {
-      bots$accounts$news <- trade(news_account, held[[1L]], "sell", 1L)
-    }
+  }
+  
+  # If no headline led to a trade, buy the largest affordable dip of 3% or more.
+  comparable <- intersect(dip_candidates, names(previous_prices))
+  affordable <- comparable[prices[comparable] <= news_account$cash]
+  price_ratio <- prices[affordable] / previous_prices[affordable]
+  if (length(price_ratio) > 0 && min(price_ratio) <= 0.97) {
+    ticker <- affordable[[which.min(price_ratio)]]
+    bots$accounts$news <- trade(news_account, ticker, "buy", 1L)
   }
   
   bots
