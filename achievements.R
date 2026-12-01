@@ -5,15 +5,19 @@
 
 # Table of achievements at the beginning
 df_achievements <- data.frame(
-  name_1 = c("first_win","ten_wins","beat_bots"),
+  name_1 = c("first_win","ten_wins","three_sectors","beat_bots"),
   
-  name = c("First Win","Ten Wins","Beat the Bots"),
+  name = c("First Win","Ten Wins","Three Sectors","Beat the Bots"),
   
-  unlocked = rep(FALSE, 3)
+  unlocked = rep(FALSE, 4)
 )
 
 # The number of wins
-win_sales <- player$profitable_sells
+win_sales <- sum(
+  market$trades$player == "Player"&
+    market$trades$side == "sell"&
+    market$trades$profit > 0, na.rm = TRUE
+)
 
 # First Win
 if (win_sales >= 1){
@@ -25,50 +29,61 @@ if (win_sales >= 10){
   df_achievements$unlocked[df_achievements$name_1 == "ten_wins"] <- TRUE
 }
 
+# Three sectors
+trade_stocks <- market$trades$ticker[market$trades$player == "Player"]
+
+# Number of different stocks
+stock_number <- length(unique(trade_stocks))
+
+if (stock_number >= 3) {
+  df_achievements$unlocked[df_achievements$name_1 == "three_sectors"] <- TRUE
+}
 
 # Beat the Bots
 
-# Get the current stock prices
-prices <- setNames(stocks$current_price, stocks$ticker)
-
-# Get the player's value
-player_value <- player$money + sum(player$amount * prices)
-
-random_holdings <- bots$accounts$random$holdings
-news_holdings <- bots$accounts$news$holdings
-
-# Get the total value of random bot
-random_value <- bots$accounts$random$cash + 
-  sum(random_holdings * prices[names(random_holdings)])
-
-# Get the total value of news bot
-news_value <- bots$accounts$news$cash + 
-  sum(news_holdings * prices[names(news_holdings)])
-
-# When the player's total value is higher than bots
-if (player_value > random_value & player_value > news_value) {
-  df_achievements$unlocked[df_achievements$name_1 == "beat_bots"] <- TRUE
+if (market$active == FALSE) {
+  
+  # Get the final rankings
+  rankings <- market$rankings
+  
+  # Player's total value
+  player_value <- rankings$total_assets[rankings$player == "Player"]
+  # Bots' total value
+  bot_values <- rankings$total_assets[rankings$player != "Player"]
+  
+  if (player_value > max(bot_values)) {
+    df_achievements$unlocked[df_achievements$name_1 == "beat_bots"] <- TRUE
+  }
+  
+  
 }
 
 # panel
 cat("$$$$$$$$$$$$$$$$------  Achievements Panel  ------$$$$$$$$$$$$$$$$\n")
 
-# First Win
+# First win
 if (df_achievements$unlocked[1] == TRUE){
   cat("*Unlocked*   First Win\n")
 } else {
   cat("*Locked*   First Win\n")}
 
-# Ten Wins
+# Ten wins
 if (df_achievements$unlocked[2]== TRUE){
-  cat("*Unlocked*   Ten Wins\n")
+  cat("*Unlocked*  Ten Wins\n")
 } else {
   cat("*Locked*   Ten Wins\n")}
 
 
-# Beat the Bots
-if (df_achievements$unlocked[3]== TRUE){
-  cat("*Unlocked*   Beat the Bots\n")
+# Three sectors
+if (df_achievements$unlocked[3] == TRUE){
+  cat("*Unlocked*  Three Sectors\n")
+} else {
+  cat("*Locked*  Three Sectors\n")
+}
+
+# Beat the bots
+if (df_achievements$unlocked[4]== TRUE){
+  cat("*Unlocked*  Beat the Bots\n")
 } else {
   cat("*Locked*   Beat the Bots\n")}
 
