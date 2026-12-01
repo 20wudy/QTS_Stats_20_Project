@@ -12,16 +12,12 @@
 # 6. Display player and bot rankings.
 # 7. Create stock selection and quantity inputs.
 # 8. Display estimated order values.
-# 9. Add Buy and Sell buttons.
+# 9. Display Buy and Sell choices.
 # 10. Show trade confirmations and error messages.
 
 cash <- 1000
 
-### depend on Stock market simulator
-stocks <- c("1", "2", "3", "4", "5")
-prices <- c(1, 2, 3, 4, 5)
-
-# player's infor
+# player's info
 player <- list(
   money = cash,
   cost = rep(0, 5),
@@ -39,7 +35,7 @@ player <- list(
 )
 
 # 1. Display available cash and portfolio value.
-show_account <- function(player)
+display_info <- function(player)
 {
   print(paste("Cash: $", player$money))
   
@@ -48,7 +44,7 @@ show_account <- function(player)
 }
 
 # 2. Calculate overall returns.
-show_returns <- function(player)
+display_returns <- function(player)
 {
   total <- sum(player$amount * prices) + player$money
   percent <- (total - cash) / cash * 100
@@ -57,20 +53,16 @@ show_returns <- function(player)
 }
 
 # 3. Display stock holdings and average purchase costs.
-show_holdings <- function(player)
+display_holdings <- function(player)
 {
-  data <- data.frame(
-    Stock = stocks,
-    Quantity = player$amount,
-    AveCost = player$cost
-  )
+  data <- data.frame(Stock = stocks, Quantity = player$amount, AveCost = player$cost)
   
   data <- data[data$Quantity > 0, ]
   print(data)
 }
 
 # 4. Calculate unrealized profit and loss.
-show_profit <- function(player)
+display_profit <- function(player)
 {
   profit <- sum((prices - player$cost) * player$amount)
   
@@ -78,26 +70,27 @@ show_profit <- function(player)
 }
 
 # 5. Display recent transactions.
-show_trades <- function(player)
+display_trades <- function(player)
 {
   print(tail(player$trades, 5))
 }
 
 # Display profitable sells.
-show_profitable_sells <- function(player)
+display_profitable_sells <- function(player)
 {
   print(paste("Profitable sells:", player$profitable_sells))
 }
 
 # 6. Display player and bot rankings.
-show_rankings <- function(player)
+display_rankings <- function(player)
 {
+  ###  Variable ranking should come from market panel.
   print(ranking)
 }
 
 # 7. Create stock selection and quantity inputs.
 # 8. Display estimated order values.
-show_order <- function(n, q)
+display_order <- function(n, q)
 {
   total <- prices[n] * q
   
@@ -111,103 +104,12 @@ show_order <- function(n, q)
   }
 }
 
-# 9. Buy function.
-buy <- function(player, n, q)
-{
-  total <- prices[n] * q
-  
-  if(is.na(q) || q <= 0 || q != floor(q))
-  {
-    player$msg <- "Enter a valid quantity."
-  }
-  else if(total > player$money)
-  {
-    player$msg <- "Not enough cash."
-  }
-  else
-  {
-    player$money <- player$money - total
-    
-    player$cost[n] <- (player$cost[n] * player$amount[n] +
-                         prices[n] * q) / (player$amount[n] + q)
-    
-    player$amount[n] <- player$amount[n] + q
-    
-    new_trade <- data.frame(
-      Action = "Buy",
-      Stock = stocks[n],
-      Quantity = q,
-      Price = prices[n],
-      Total = total,
-      Profit = 0
-    )
-    
-    player$trades <- rbind(player$trades, new_trade)
-    
-    player$msg <- "Buy successful."
-  }
-  
-  # 10. Show confirmations and error messages.
-  print(player$msg)
-  
-  return(player)
-}
 
-# Sell function.
-sell <- function(player, n, q)
-{
-  total <- prices[n] * q
-  
-  if(is.na(q) || q <= 0 || q != floor(q))
-  {
-    player$msg <- "Enter a valid quantity."
-  }
-  else if(q > player$amount[n])
-  {
-    player$msg <- "Not enough shares."
-  }
-  else
-  {
-    profit <- (prices[n] - player$cost[n]) * q
-    
-    if(profit > 0)
-    {
-      player$profitable_sells <- player$profitable_sells + 1
-    }
-    
-    player$money <- player$money + total
-    player$amount[n] <- player$amount[n] - q
-    
-    if(player$amount[n] == 0)
-    {
-      player$cost[n] <- 0
-    }
-    
-    new_trade <- data.frame(
-      Action = "Sell",
-      Stock = stocks[n],
-      Quantity = q,
-      Price = prices[n],
-      Total = total,
-      Profit = profit
-    )
-    
-    player$trades <- rbind(player$trades, new_trade)
-    
-    player$msg <- "Sell successful."
-  }
-  
-  # 10. Show trade confirmations and error messages.
-  print(player$msg)
-  
-  return(player)
-}
-
-
+# 9. Display Buy and Sell choices.
 while(TRUE)
 {
-  print("----- Player Panel -----")
-  print("1. My account")
+  print("------ Player Panel ------")
+  print("1. My Info")
   print("2. Returns")
   print("3. My holdings")
   print("4. Profit and Loss")
@@ -218,69 +120,77 @@ while(TRUE)
   print("9. Sell")
   print("10. Exit")
   
-  choice <- as.numeric(readline("Choose: "))
+  choice <- as.integer(readline("Choose: "))
   
-  if(is.na(choice))
+  if(choice == 10)
   {
-    print("Invalid choice.")
+    break
   }
   else if(choice == 1)
   {
-    show_account(player)
+    display_info(player)
   }
   else if(choice == 2)
   {
-    show_returns(player)
+    display_returns(player)
   }
   else if(choice == 3)
   {
-    show_holdings(player)
+    display_holdings(player)
   }
   else if(choice == 4)
   {
-    show_profit(player)
+    display_profit(player)
   }
   else if(choice == 5)
   {
-    show_trades(player)
+    display_trades(player)
   }
   else if(choice == 6)
   {
-    show_profitable_sells(player)
+    display_profitable_sells(player)
   }
   else if(choice == 7)
   {
-    show_rankings(player)
+    display_rankings(player)
   }
-  else if(choice == 8 || choice == 9)
+  else if(choice == 8)
   {
-    print("Stocks:")
     print(stocks)
+    n <- as.integer(readline("Choose stock (1-5): "))
+    q <- as.integer(readline("Enter quantity: "))
     
-    n <- as.numeric(readline("Choose stock number (1-5): "))
-    q <- as.numeric(readline("Enter quantity: "))
-    
-    if(!is.na(n) && n >= 1 && n <= 5 && n == floor(n))
+    if(n >= 1 && n <= 5 && q > 0)
     {
-      show_order(n, q)
-      
-      if(choice == 8)
-      {
-        player <- buy(player, n, q)
-      }
-      else
-      {
-        player <- sell(player, n, q)
-      }
+      display_order(n, q)
+      # 10. Show trade confirmations and error messages.
+      ###  trade() should come from market panel.
+      result <- trade("player", n, q, "buy")
+      print(result)
     }
     else
     {
-      print("Invalid stock.")
+      print("Invalid stock or quantity.")
     }
   }
-  else if(choice == 10)
+  else if(choice == 9)
   {
-    break
+    print(stocks)
+    n <- as.integer(readline("Choose stock (1-5): "))
+    q <- as.integer(readline("Enter quantity: "))
+    
+    if(n >= 1 && n <= 5 && q > 0)
+    {
+      display_order(n, q)
+      # 10. Show trade confirmations and error messages.
+      ###  trade() should come from market panel.
+      result <- trade("player", n, q, "sell")
+      print(result)
+    }
+    else
+    {
+      print("Invalid stock or quantity.")
+    }
   }
   else
   {
