@@ -21,8 +21,6 @@ cash <- 1000
 stocks <- c("1", "2", "3", "4", "5")
 prices <- c(1, 2, 3, 4, 5)
 
-bots <- init_bots(cash, stocks)
-
 # player's infor
 player <- list(
   money = cash,
@@ -94,17 +92,6 @@ show_profitable_sells <- function(player)
 # 6. Display player and bot rankings.
 show_rankings <- function(player)
 {
-  my_value <- player$money + sum(player$amount * prices)
-  
-  bot1 <- bots$accounts$random$cash
-  bot2 <- bots$accounts$news$cash
-  
-  ranking <- data.frame(
-    Players = c("Me", "Bot 1", "Bot 2"),
-    Values = c(my_value, bot1, bot2)
-  )
-  
-  ranking <- ranking[order(-ranking$Values), ]
   print(ranking)
 }
 
