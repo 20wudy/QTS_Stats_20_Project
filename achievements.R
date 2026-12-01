@@ -1,11 +1,12 @@
+
+# Jiayi Teng
+
 df_achievements <- data.frame(
-  name_1 = c("first_win","ten_wins","three_sectors","beat_bots",
-  "on_time"),
+  name_1 = c("first_win","ten_wins","three_sectors","beat_bots"),
   
-  name = c("First Win","Ten Wins","Three Sectors","Beat the Bots",
-  "On Time"),
+  name = c("First Win","Ten Wins","Three Sectors","Beat the Bots"),
   
-  unlocked = rep(FALSE, 5)
+  unlocked = rep(FALSE, 4)
 )
 
 win_sales <- 10
@@ -32,22 +33,20 @@ if(sector_number >= 3){
 }
 
 # Beat the Bots
-player_value <- 2
-bot_value <- 1
-if (player_value > bot_value){
-  df_achievements$unlocked[df_achievements$name_1 == "beat_bots"]<- TRUE
+
+
+random_holdings <- bots$accounts$random$holdings
+news_holdings <- bots$accounts$news$holdings
+
+random_value <- bots$accounts$random$cash + 
+  sum(random_holdings * prices[names(random_holdings)])
+
+news_value <- bots$accounts$news$cash + 
+  sum(news_holdings * prices[names(news_holdings)])
+
+if (player_value > random_value & player_value > news_value) {
+  df_achievements$unlocked[df_achievements$name_1 == "beat_bots"] <- TRUE
 }
-
-# On Time
-player_value <- 2
-target <- 3
-timer <- 10
-
-if (player_value >= target & timer >0){
-  df_achievements$unlocked[df_achievements$name_1 == "on_time"] <- TRUE
-}
-
-
 
 # panel
 cat("$$$$$$$$$$$$$$$$------  Achievements Panel  ------$$$$$$$$$$$$$$$$\n")
@@ -73,10 +72,6 @@ if (df_achievements$unlocked[4]== TRUE){
   cat("*Unlocked*   Beat the Bots\n")
 } else {cat("*Locked*   Beat the Bots\n")}
 
-# On Time
-if (df_achievements$unlocked[5]== TRUE){
-  cat("*Unlocked*   On Time\n")
-} else {cat("*Locked*   On Time\n")}
 
 
 
