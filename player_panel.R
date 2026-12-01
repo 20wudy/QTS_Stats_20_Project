@@ -24,11 +24,6 @@ cash <- 1000
 stocks <- c("1", "2", "3", "4", "5")
 prices <- c(1, 2, 3, 4, 5)
 
-### depend on bot balances
-bot1 <- 1000
-bot2 <- 1000
-
-
 
 ui <- fluidPage(
   # 1. Available cash and portfolio value.
@@ -135,8 +130,8 @@ server <- function(input, output, session)
   ({
     my_value <- sum(amount()*prices) + money()
     
-    ranking <- data.frame(Players=c("me", "bot1", "bot2"), 
-                          Values = c(my_value, bot1, bot2))
+    ranking <- data.frame(Players=c("me", "bots"), 
+                          Values = c(my_value, bots))
     ranking <- ranking[order(-ranking$Values), ]
     ranking
   })
