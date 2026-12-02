@@ -153,7 +153,6 @@ news_tickers <- function(stocks, target) {
   )
   
   intersect(stocks$ticker, unname(news_to_stocks[target]))
-}
 
 # Apply news to the affected stocks.
 apply_news <- function(market, target, price_change) {
