@@ -35,8 +35,10 @@ init_bots <- function(starting_cash, tickers) {
 # trade(account, ticker, side, quantity) returns the updated account, or the
 # original account if the order is rejected. Use the same function for players.
 
-run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL) {
-  if (!round_active || elapsed - bots$last_check < 5) {
+run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL,
+                     check_interval = 5) {
+  
+  if (!round_active || elapsed - bots$last_check < check_interval) {
     return(bots)
   }
   
@@ -49,7 +51,11 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL) {
   random_tickers <- intersect(names(prices), names(random_account$holdings))
   if (length(random_tickers) > 0) {
     ticker <- sample(random_tickers, 1L)
-    side <- sample(c("buy", "sell", "hold"), 1L)
+    side <- sample(
+      c("buy", "sell", "hold"),
+      1L,
+      prob = c(0.5, 0.3, 0.2)
+    )
     can_buy <- side == "buy" && random_account$cash >= prices[[ticker]]
     can_sell <- side == "sell" && random_account$holdings[[ticker]] > 0
     
@@ -82,11 +88,11 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL) {
     }
   }
   
-  # If no headline led to a trade, buy the largest affordable dip of 3% or more.
+  # If no headline led to a trade, buy the largest affordable dip of 1% or more.
   comparable <- intersect(dip_candidates, names(previous_prices))
   affordable <- comparable[prices[comparable] <= news_account$cash]
   price_ratio <- prices[affordable] / previous_prices[affordable]
-  if (length(price_ratio) > 0 && min(price_ratio) <= 0.97) {
+  if (length(price_ratio) > 0 && min(price_ratio) <= 0.99) {
     ticker <- affordable[[which.min(price_ratio)]]
     bots$accounts$news <- trade(news_account, ticker, "buy", 1L)
   }

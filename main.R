@@ -49,7 +49,7 @@ run_game <- function(duration = 180, starting_cash = 1000,
   starting_prices <- setNames(market$stocks$price, market$stocks$ticker)
   bots <- init_bots(market$starting_cash, market$stocks$ticker)
   bots$accounts$random$player <- "Random Bot"
-  bots$accounts$news$player <- "News Bot"
+  runbots$accounts$news$player <- "News Bot"
   
   elapsed <- 0L
   news_intervals <- if (mode == "turns") 2:5 else 3:10
@@ -98,7 +98,10 @@ run_game <- function(duration = 180, starting_cash = 1000,
       
       prices <- setNames(market$stocks$price, market$stocks$ticker)
       bots <<- run_bots(bots, elapsed, market$active, prices, bot_trade,
-                        news = latest_news)
+        news = latest_news,
+        check_interval = if (mode == "turns") 1 else 5
+      )
+      
       record_prices()
     }
     
