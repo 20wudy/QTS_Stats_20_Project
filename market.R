@@ -27,7 +27,7 @@ stocks <- data.frame(
 # Simulate everyday normal price changes.
 update_prices <- function(stocks) {
   for (i in seq_len(nrow(stocks))) {
-    possibility <- sample(c(-1, 0, 1), size = 1)
+    possibility <- sample(c(-1, 0, 1), size = 1, prob = c(0.25, 0.30, 0.45))
     change <- possibility * stocks$volatility[i]
     new_price <- stocks$price[i] * (1 + change)
     stocks$price[i] <- round(new_price, digits=2)
