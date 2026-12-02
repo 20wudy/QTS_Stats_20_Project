@@ -1,20 +1,12 @@
+
 # ==========================================
 # QTS - Stock Price Panel
 # Responsible: Sijiu Xie
 # ==========================================
 
-# Tasks:
-# 1. Stock names and tickers
-# 2. Current stock prices
-# 3. Percentage changes
-# 4. Price history
-# 5. Recent news
-# 6. Remaining game time
-# 7. Green/red price indicators
-
-
 update_panel <- function(stocks, price_history,
-                         news_history, remaining_time) {
+                         news_history, remaining_time,
+                         time_unit = "seconds") {
   
   # 1. Calculate percentage changes
   
@@ -26,7 +18,6 @@ update_panel <- function(stocks, price_history,
   
   bg_color <- "#F4F6F9"
   card_color <- "#FFFFFF"
-  chart_color <- "#FFFFFF"
   border_color <- "#DEE4EC"
   text_color <- "#172B45"
   muted_color <- "#64748B"
@@ -75,16 +66,16 @@ update_panel <- function(stocks, price_history,
     border = NA
   )
   
-  # Adjust text size to the plot window
+  # Adjust font size to the plot window
   
-  font_scale <- max(
-    0.4,
-    min(1, par("pin")[1] / 8,
-        par("pin")[2] / 6)
+  font_scale <- min(
+    1,
+    par("pin")[1] / 8,
+    par("pin")[2] / 6
   )
   
   
-  # 4. Remaining time
+  # 4. Remaining time or turns
   
   rect(
     75, 89, 97, 97,
@@ -92,19 +83,32 @@ update_panel <- function(stocks, price_history,
     border = border_color
   )
   
+  if (time_unit == "turns") {
+    
+    remaining_label <- "TURNS REMAINING"
+    time_label <- as.character(remaining_time)
+    x_label <- "Turn"
+    
+  } else {
+    
+    remaining_label <- "TIME REMAINING"
+    
+    time_left <- max(0, ceiling(remaining_time))
+    
+    time_label <- sprintf(
+      "%02d:%02d",
+      as.integer(time_left %/% 60),
+      as.integer(time_left %% 60)
+    )
+    
+    x_label <- "Time (seconds)"
+  }
+  
   text(
     86, 95,
-    "TIME REMAINING",
+    remaining_label,
     col = muted_color,
     cex = 0.85 * font_scale
-  )
-  
-  time_left <- max(0, ceiling(remaining_time))
-  
-  time_label <- sprintf(
-    "%02d:%02d",
-    as.integer(time_left %/% 60),
-    as.integer(time_left %% 60)
   )
   
   text(
@@ -150,7 +154,7 @@ update_panel <- function(stocks, price_history,
       cex = 1.1 * font_scale
     )
     
-    # Current price
+    # Current stock price
     
     text(
       left + 1.5, 76,
@@ -177,7 +181,7 @@ update_panel <- function(stocks, price_history,
   
   rect(
     3, 27, 97, 65,
-    col = chart_color,
+    col = card_color,
     border = border_color
   )
   
@@ -212,6 +216,13 @@ update_panel <- function(stocks, price_history,
     price_min <- min(price_history$price)
     price_max <- max(price_history$price)
     
+    # Avoid a zero price range
+    
+    if (price_min == price_max) {
+      price_min <- price_min - 1
+      price_max <- price_max + 1
+    }
+    
     price_ticks <- pretty(
       c(price_min, price_max),
       n = 5
@@ -220,7 +231,7 @@ update_panel <- function(stocks, price_history,
     y_min <- min(price_ticks)
     y_max <- max(price_ticks)
     
-    # Calculate time range
+    # Calculate time or turn range
     
     time_min <- 0
     time_max <- max(1, price_history$time)
@@ -234,7 +245,7 @@ update_panel <- function(stocks, price_history,
         (chart_right - chart_left)
     }
     
-    # Convert price into chart coordinates
+    # Convert prices into chart coordinates
     
     scale_y <- function(y) {
       chart_bottom +
@@ -265,7 +276,7 @@ update_panel <- function(stocks, price_history,
       )
     }
     
-    # Time axis
+    # Horizontal axis
     
     time_ticks <- pretty(
       c(time_min, time_max),
@@ -275,6 +286,12 @@ update_panel <- function(stocks, price_history,
     time_ticks <- time_ticks[
       time_ticks >= time_min &
         time_ticks <= time_max
+    ]
+    
+    # Only display whole seconds or turns
+    
+    time_ticks <- time_ticks[
+      time_ticks == floor(time_ticks)
     ]
     
     for (t in time_ticks) {
@@ -289,7 +306,7 @@ update_panel <- function(stocks, price_history,
     
     text(
       52.5, 31.5,
-      "Time (seconds)",
+      x_label,
       col = muted_color,
       cex = 0.8 * font_scale
     )
@@ -313,7 +330,7 @@ update_panel <- function(stocks, price_history,
           lwd = 2
         )
         
-        # Highlight the latest price
+        # Highlight the latest stock price
         
         points(
           scale_x(tail(history$time, 1)),
@@ -421,6 +438,7 @@ update_panel <- function(stocks, price_history,
       )
       
       if (headline_width > 83) {
+        
         headline_cex <- headline_cex *
           83 / headline_width
       }
@@ -457,7 +475,6 @@ update_panel <- function(stocks, price_history,
     }
   }
 }
-
 
 # After the game updates its data, call:
 # update_panel(stocks, price_history, news_history, remaining_time)
