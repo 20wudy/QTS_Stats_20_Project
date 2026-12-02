@@ -53,13 +53,69 @@ run_game <- function(duration = 180, starting_cash = 1000,
   
   elapsed <- 0L
   news_intervals <- if (mode == "turns") 1:2 else 5:10
-  news_times <- c(1, 1 + cumsum(sample(news_intervals, 19, replace = TRUE)))
+  news_times <- c(0,cumsum(sample(news_intervals, 14, replace = TRUE)))
   news_times <- news_times[news_times < round_length]
   
   latest_news <- NULL
   price_history <- list()
   # Store ongoing news effects
   pending_news <- list()
+  
+  # Publish news according to game progress
+  
+  publish_news <- function() {
+    
+    progress <- elapsed / round_length
+    
+    if (progress < 0.30) {
+      phase <- "opening"
+    } else if (progress < 0.70) {
+      phase <- "middle"
+    } else {
+      phase <- "final"
+    }
+    
+    event <- random_news(
+      show_viewer = show_news_viewer,
+      phase = phase
+    )
+    
+    # No remaining news
+    
+    if (is.null(event)) {
+      return(invisible(NULL))
+    }
+    
+    # Apply news gradually over the next three steps
+    
+    pending_news[[length(pending_news) + 1L]] <<- list(
+      target = event$target,
+      price_change = (1 + event$price_change)^(1 / 3) - 1,
+      remaining = 3L
+    )
+    
+    # Update the latest headline
+    
+    market$latest_headline <<- event$topics
+    
+    latest_news <<- list(
+      event_id = nrow(news_history),
+      tickers = news_tickers(
+        market$stocks, event$target
+      ),
+      price_change = event$price_change
+    )
+    
+    # Display news information
+    
+    cat("\nBreaking news:", event$topics, "\n")
+    
+    cat(
+      "Affected stocks:",
+      paste(latest_news$tickers, collapse = ", "),
+      "\n"
+    )
+  }
   
   record_prices <- function() {
     price_history[[elapsed + 1L]] <<- data.frame(
@@ -113,21 +169,7 @@ run_game <- function(duration = 180, starting_cash = 1000,
       }
       
       if (market$active && elapsed %in% news_times) {
-        event <- random_news(show_viewer = show_news_viewer)
-        # Spread the news impact over the next three turns
-        pending_news[[length(pending_news) + 1L]] <<- list(
-          target = event$target,
-          price_change = (1 + event$price_change)^(1 / 3) - 1,
-          remaining = 3L
-        )
-        
-        market$latest_headline <<- event$topics
-        latest_news <<- list(
-          event_id = nrow(news_history),
-          tickers = news_tickers(market$stocks, event$target),
-          price_change = event$price_change
-        )
-        cat("\nBreaking news:", event$topics, "\n")
+        publish_news()
       }
       
       prices <- setNames(market$stocks$price, market$stocks$ticker)
@@ -175,7 +217,8 @@ run_game <- function(duration = 180, starting_cash = 1000,
                  news_history, market$seconds_left,
                  time_unit = if (mode == "turns") "turns" else "seconds")
   }
-  
+ 
+  publish_news()
   record_prices()
   start_time <- proc.time()[["elapsed"]]
   player_panel(get_market, submit_order, show_stocks, starting_prices,

@@ -1,18 +1,5 @@
-# ==========================================
-# QTS - News System
-# Responsible: Siying Qiu
-# ==========================================
 
-# Tasks:
-# 1. Create around 15 predefined news events.
-# 2. Randomly release news at different intervals.
-# 3. Record published headlines and timestamps.
-# 4. Prevent the same headline from appearing twice in a row.
-# 5. Connect news events to stock price changes.
-
-# library(htmltools)
-
-# 1. CREATE 15 NEWS EVENTS
+# create 15 news events
 news_events <- data.frame(
   id = 1:15,
   
@@ -67,8 +54,6 @@ news_events <- data.frame(
 )
 
 
-# 2. INITIAL SETTINGS
-
 # Remember the previous news
 last_news_id <- 0
 used_news_ids <- integer(0)
@@ -79,24 +64,44 @@ news_history <- data.frame(
   timestamp = character()
 )
 
-# 3. RANDOM NEWS FUNCTION
-random_news <- function(show_viewer = TRUE) {
+random_news <- function(show_viewer = TRUE, phase = "middle") {
   
-  # Select news that has not been published
+  # Select unpublished news
   available_news <- setdiff(
     seq_len(nrow(news_events)),
     used_news_ids
   )
   
-  # Reset the pool when all news events have been used
+  # Stop when all news events have been published
   if (length(available_news) == 0) {
-    used_news_ids <<- integer(0)
-    
-    available_news <- setdiff(
-      seq_len(nrow(news_events)),
-      last_news_id
-    )
+    return(NULL)
   }
+  
+  # Prefer positive company news during the opening stage
+  if (phase == "opening") {
+    
+    preferred_news <- available_news[
+      news_events$price_change[available_news] > 0 &
+        news_events$target[available_news] != "Overall Market"
+    ]
+    
+    if (length(preferred_news) > 0) {
+      available_news <- preferred_news
+    }
+  }
+  
+  # Prefer negative news during the final stage
+  if (phase == "final") {
+    
+    preferred_news <- available_news[
+      news_events$price_change[available_news] < 0
+    ]
+    
+    if (length(preferred_news) > 0) {
+      available_news <- preferred_news
+    }
+  }
+  
   
   # Randomly select an available news event
   news_id <- available_news[
@@ -118,121 +123,7 @@ random_news <- function(show_viewer = TRUE) {
     news$topics,
     as.character(Sys.time())
   )
-  
-  
-  # 4. HTML NEWS DISPLAY
-  if (!show_viewer ||
-      !requireNamespace("htmltools", quietly = TRUE) ||
-      !requireNamespace("rstudioapi", quietly = TRUE) ||
-      !rstudioapi::isAvailable()) {
-    return(invisible(news))
-  }
-  tags <- htmltools::tags
-  
-  color <- if (news$price_change > 0) {
-    "green"
-  } else {
-    "red"
-  }
-  
-  news_page <- tags$div(
-    
-    style = "font-family: Arial; padding: 20px;",
-    
-    tags$h1(
-      style = "font-size: 30px;",
-      "BREAKING NEWS"
-    ),
-    
-    tags$h2(
-      style = "font-size: 24px;",
-      news$topics
-    ),
-    
-    tags$p(
-      style = "color: gray; font-size: 14px;",
-      news$time
-    ),
-    
-    tags$p(
-      style = "font-size: 17px; line-height: 1.6;",
-      news$contents
-    ),
-    
-    tags$hr(),
-    
-    tags$p(
-      paste("Affected Stock:", news$target)
-    ),
-    
-    tags$p(
-      style = paste0(
-        "color:", color, "; font-size: 22px;"
-      ),
-      paste0(
-        "Price Change: ",
-        sprintf("%+.0f", news$price_change * 100),
-        "%"
-      )
-    )
-  )
-  
-  # Open news in RStudio Viewer
-  html_file <- tempfile(fileext = ".html")
-  htmltools::save_html(news_page, html_file)
-  rstudioapi::viewer(html_file)
-  
   return(invisible(news))
 }
 
-
-# 5. RANDOM NEWS RELEASE
-
-release_news <- function() {
-  
-  for (i in 1:5) {
-    
-    # Random waiting time (3-10 seconds)
-    wait_time <- sample(3:10, 1)
-    
-    Sys.sleep(wait_time)
-    
-    # Publish news
-    random_news()
-  }
-}
-
-
-# 6. STOCK PRICE TEST
-
-test_stock_impact <- function() {
-  
-  stock_price <- 100
-  
-  # Generate a news event
-  current_news <- random_news()
-  
-  # Apply simulated price change
-  new_price <- stock_price *
-    (1 + current_news$price_change)
-  
-  cat("Target:", current_news$target, "\n")
-  cat("Original Price:", stock_price, "\n")
-  cat("New Price:", round(new_price, 2), "\n")
-}
-
-
-# 7. TESTING (RUN MANUALLY)
-
-# Generate one news event
-# random_news()
-
-# Release 5 news events at random intervals
-# release_news()
-
-# View news history
-# print(news_history)
-
-# Test stock price impact
-# test_stock_impact()
 
