@@ -4,15 +4,14 @@
 
 
 display_achievements <- function(market) {
-  wins_goal <- 10L
+  wins_goal <- 3L
   sector_goal <- 3L
   
   # Table of achievements at the beginning
   df_achievements <- data.frame(
-    name_1 = c("first_win","ten_wins","three_sectors","beat_bots"),
+    name_1 = c("first_win","triple_win","three_sectors","beat_bots"),
     
-    name = c("First Win","Ten Wins","Three Sectors","Beat the Bots"),
-    
+    name = c("First Win","Triple Win","Three Sectors","Beat the Bots"),
     unlocked = rep(FALSE, 4)
   )
   
@@ -28,10 +27,11 @@ display_achievements <- function(market) {
     df_achievements$unlocked[df_achievements$name_1 == "first_win"] <- TRUE
   }
   
-  # Ten Wins
+  # Triple Win
   if (win_sales >= wins_goal){
-    df_achievements$unlocked[df_achievements$name_1 == "ten_wins"] <- TRUE
+    df_achievements$unlocked[df_achievements$name_1 == "triple_win"] <- TRUE
   }
+  
   
   # Three sectors
   trade_stocks <- market$trades$ticker[market$trades$player == "Player"]
@@ -75,11 +75,12 @@ display_achievements <- function(market) {
   } else {
     cat("*Locked*   First Win\n")}
   
-  # Ten wins
-  if (df_achievements$unlocked[2]== TRUE){
-    cat("*Unlocked*  Ten Wins\n")
+  # Triple Win
+  if (df_achievements$unlocked[2] == TRUE){
+    cat("*Unlocked*  Triple Win\n")
   } else {
-    cat("*Locked*   Ten Wins\n")}
+    cat("*Locked*   Triple Win\n")
+  }
   
   
   # Three sectors
