@@ -40,7 +40,7 @@ display_achievements <- function(market) {
   traded_sectors <- market$stocks$sector[market$stocks$ticker %in% trade_stocks]
   sector_count <- length(unique(traded_sectors))
   
-  if (stock_number >= sector_goal) {
+  if (sector_count >= sector_goal) {
     df_achievements$unlocked[df_achievements$name_1 == "three_sectors"] <- TRUE
   }
   
