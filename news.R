@@ -10,7 +10,7 @@
 # 4. Prevent the same headline from appearing twice in a row.
 # 5. Connect news events to stock price changes.
 
-library(htmltools)
+# library(htmltools)
 
 # 1. CREATE 15 NEWS EVENTS
 news_events <- data.frame(
@@ -110,7 +110,7 @@ news_history <- data.frame(
 )
 
 # 3. RANDOM NEWS FUNCTION
-random_news <- function() {
+random_news <- function(show_viewer = TRUE) {
   
   # Select random news
   news_id <- sample(1:nrow(news_events), 1)
@@ -134,6 +134,13 @@ random_news <- function() {
   
   
   # 4. HTML NEWS DISPLAY
+  if (!show_viewer ||
+      !requireNamespace("htmltools", quietly = TRUE) ||
+      !requireNamespace("rstudioapi", quietly = TRUE) ||
+      !rstudioapi::isAvailable()) {
+    return(invisible(news))
+  }
+  tags <- htmltools::tags
   
   color <- if (news$price_change > 0) {
     "green"
@@ -185,7 +192,7 @@ random_news <- function() {
   
   # Open news in RStudio Viewer
   html_file <- tempfile(fileext = ".html")
-  save_html(news_page, html_file)
+  htmltools::save_html(news_page, html_file)
   rstudioapi::viewer(html_file)
   
   return(invisible(news))

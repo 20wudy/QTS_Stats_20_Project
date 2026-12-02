@@ -68,7 +68,7 @@ update_panel <- function(stocks, price_history,
     
     text(
       0.02,
-      0.76 - (i - 1) * 0.08,
+      0.76 - (i - 1) * 0.065,
       stock_line,
       adj = 0,
       col = colors[i],

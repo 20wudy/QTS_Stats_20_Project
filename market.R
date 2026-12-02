@@ -131,10 +131,10 @@ market_tick <- function(market) {
 }
 
 # Apply news as a factor affect stocks.
-apply_news <- function(market, target, price_change) {
-  if (market$active==FALSE) {
-    market$message <- "The round has ended."
-    return(market)
+# Translate a news target to the fictional market tickers.
+news_tickers <- function(stocks, target) {
+  if (target == "Overall Market") {
+    return(stocks$ticker)
   }
   
   news_to_stocks <- c(
@@ -149,12 +149,17 @@ apply_news <- function(market, target, price_change) {
     "Pfizer (PFE)" = "CBPH"
   )
   
-  if (target == "Overall Market") {
-    rows <- seq_len(nrow(market$stocks))
-  }  else {
-    ticker <- news_to_stocks[target]
-    rows <- which(market$stocks$ticker == ticker)
+  intersect(stocks$ticker, unname(news_to_stocks[target]))
+}
+
+# Apply news to the affected stocks.
+apply_news <- function(market, target, price_change) {
+  if (market$active == FALSE) {
+    market$message <- "The round has ended."
+    return(market)
   }
+  
+  rows <- which(market$stocks$ticker %in% news_tickers(market$stocks, target))
   
   if (length(rows) == 0) {
     market$message <- "Unknown news target."
@@ -162,7 +167,7 @@ apply_news <- function(market, target, price_change) {
   }
   
   new_prices <- market$stocks$price[rows] * (1 + price_change)
-  market$stocks$price[rows] <- round(new_prices, digits=2)
+  market$stocks$price[rows] <- round(new_prices, digits = 2)
   
   return(market)
 }

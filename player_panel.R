@@ -17,22 +17,7 @@
 
 cash <- 1000
 
-# player's info
-player <- list(
-  money = cash,
-  cost = rep(0, 5),
-  amount = rep(0, 5),
-  msg = "",
-  profitable_sells = 0,
-  trades = data.frame(
-    Action = character(),
-    Stock = character(),
-    Quantity = numeric(),
-    Price = numeric(),
-    Total = numeric(),
-    Profit = numeric()
-  )
-)
+player_panel <- function(get_market, submit_order, show_stocks) {
 
 # 1. Display available cash and portfolio value.
 display_info <- function(player)
@@ -82,10 +67,8 @@ display_profitable_sells <- function(player)
 }
 
 # 6. Display player and bot rankings.
-display_rankings <- function(player)
-{
-  ###  Variable ranking should come from market panel.
-  print(ranking)
+display_rankings <- function(market) {
+  print(rank_players(market))
 }
 
 # 7. Create stock selection and quantity inputs.
@@ -106,9 +89,10 @@ display_order <- function(n, q)
 
 
 # 9. Display Buy and Sell choices.
-while(TRUE)
-{
+market <- get_market()
+while (market$active) {
   print("------ Player Panel ------")
+  cat("Time remaining:", market$seconds_left, "seconds\n")
   print("1. My Info")
   print("2. Returns")
   print("3. My holdings")
@@ -118,82 +102,72 @@ while(TRUE)
   print("7. Rankings")
   print("8. Buy")
   print("9. Sell")
-  print("10. Exit")
+  print("10. Exit round")
+  print("11. Stock chart and news")
+  print("12. Achievements")
   
-  choice <- as.integer(readline("Choose: "))
-  
-  if(choice == 10)
-  {
+  choice <- trimws(readline("Choose (Enter to refresh): "))
+  market <- get_market()
+  if (!market$active || choice == "10") {
     break
   }
-  else if(choice == 1)
-  {
-    display_info(player)
-  }
-  else if(choice == 2)
-  {
-    display_returns(player)
-  }
-  else if(choice == 3)
-  {
-    display_holdings(player)
-  }
-  else if(choice == 4)
-  {
-    display_profit(player)
-  }
-  else if(choice == 5)
-  {
-    display_trades(player)
-  }
-  else if(choice == 6)
-  {
-    display_profitable_sells(player)
-  }
-  else if(choice == 7)
-  {
-    display_rankings(player)
-  }
-  else if(choice == 8)
-  {
-    print(stocks)
-    n <- as.integer(readline("Choose stock (1-5): "))
-    q <- as.integer(readline("Enter quantity: "))
+  
+  stocks <- market$stocks$ticker
+  prices <- market$stocks$price
+  cash <- market$starting_cash
+  holdings <- market$holdings[market$holdings$player == "Player", ]
+  holdings <- holdings[match(stocks, holdings$ticker), ]
+  trades <- market$trades[market$trades$player == "Player", ]
+  
+  player <- list(
+    money = market$accounts$cash[market$accounts$player == "Player"],
+    amount = holdings$shares,
+    cost = holdings$average_cost,
+    profitable_sells = sum(trades$side == "sell" & trades$profit > 0,
+                           na.rm = TRUE),
+    trades = data.frame(
+      Action = trades$side,
+      Stock = trades$ticker,
+      Quantity = trades$shares,
+      Price = trades$price,
+      Total = round(trades$shares * trades$price, 2),
+      Profit = trades$profit
+    )
+  )
+  
+  if (choice %in% c("8", "9")) {
+    print(market$stocks[c("ticker", "price")])
+    n <- match(trimws(readline("Choose stock by row number: ")),
+               as.character(seq_along(stocks)))
+    q <- suppressWarnings(as.numeric(readline("Enter quantity: ")))
     
-    if(n >= 1 && n <= 5 && q > 0)
-    {
-      display_order(n, q)
-      # 10. Show trade confirmations and error messages.
-      ###  trade() should come from market panel.
-      result <- trade("player", n, q, "buy")
-      print(result)
+    market <- get_market()
+    if (!market$active) {
+      break
     }
-    else
-    {
-      print("Invalid stock or quantity.")
-    }
-  }
-  else if(choice == 9)
-  {
-    print(stocks)
-    n <- as.integer(readline("Choose stock (1-5): "))
-    q <- as.integer(readline("Enter quantity: "))
     
-    if(n >= 1 && n <= 5 && q > 0)
-    {
-      display_order(n, q)
-      # 10. Show trade confirmations and error messages.
-      ###  trade() should come from market panel.
-      result <- trade("player", n, q, "sell")
-      print(result)
-    }
-    else
-    {
+    if (is.na(n) || !is.finite(q) || q <= 0 || q != floor(q)) {
       print("Invalid stock or quantity.")
+    } else {
+      prices <- market$stocks$price
+      display_order(n, q)
+      side <- if (choice == "8") "buy" else "sell"
+      market <- submit_order(stocks[n], side, q)
+      print(market$message)
     }
+  } else if (choice != "") {
+    switch(choice,
+           "1" = display_info(player),
+           "2" = display_returns(player),
+           "3" = display_holdings(player),
+           "4" = display_profit(player),
+           "5" = display_trades(player),
+           "6" = display_profitable_sells(player),
+           "7" = display_rankings(market),
+           "11" = show_stocks(),
+           "12" = display_achievements(market),
+           print("Invalid choice.")
+    )
   }
-  else
-  {
-    print("Invalid choice.")
-  }
+}
 }
