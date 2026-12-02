@@ -52,8 +52,10 @@ run_game <- function(duration = 180, starting_cash = 1000,
   bots$accounts$news$player <- "News Bot"
   
   elapsed <- 0L
-  news_intervals <- if (mode == "turns") 2:4 else 3:10
-  news_times <- c(1, 1 + cumsum(sample(news_intervals, 7, replace = TRUE)))
+  news_intervals <- if (mode == "turns") 1:2 else 5:10
+  news_times <- c(1, 1 + cumsum(sample(news_intervals, 19, replace = TRUE)))
+  news_times <- news_times[news_times < round_length]
+  
   latest_news <- NULL
   price_history <- list()
   # Store ongoing news effects
