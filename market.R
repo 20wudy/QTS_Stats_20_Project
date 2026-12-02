@@ -139,20 +139,6 @@ news_tickers <- function(stocks, target) {
   
   return(intersect(stocks$ticker, target))
 }
-  
-  news_to_stocks <- c(
-    "NVIDIA (NVDA)" = "NVCT",
-    "Tesla (TSLA)" = "NVCT",
-    "Microsoft (MSFT)" = "NVCT",
-    "Apple (AAPL)" = "NVCT",
-    "Alphabet (GOOGL)" = "NVCT",
-    "Banking Sector" = "HSBK",
-    "Energy Sector" = "EMGD",
-    "Bitcoin / Crypto" = "ORLD",
-    "Pfizer (PFE)" = "CBPH"
-  )
-  
-  intersect(stocks$ticker, unname(news_to_stocks[target]))
 
 # Apply news to the affected stocks.
 apply_news <- function(market, target, price_change) {
