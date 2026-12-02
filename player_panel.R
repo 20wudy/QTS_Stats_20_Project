@@ -113,11 +113,11 @@ while (market$active) {
   print("7. Rankings")
   print("8. Buy")
   print("9. Sell")
-  print("10. Exit round")
+  print("10. End game and view final rankings")
   print("11. Stock chart and news")
   print("12. Achievements")
   if (!is.null(wait_turn)) {
-    print("13. Wait one turn")
+    print("13. Advance to next turn")
   }
   choice <- trimws(readline("Choose (Enter to refresh): "))
   market <- get_market()
