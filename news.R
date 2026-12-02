@@ -71,6 +71,7 @@ news_events <- data.frame(
 
 # Remember the previous news
 last_news_id <- 0
+used_news_ids <- integer(0)
 
 # Store published news
 news_history <- data.frame(
@@ -81,13 +82,30 @@ news_history <- data.frame(
 # 3. RANDOM NEWS FUNCTION
 random_news <- function(show_viewer = TRUE) {
   
-  # Select random news
-  news_id <- sample(1:nrow(news_events), 1)
+  # Select news that has not been published
+  available_news <- setdiff(
+    seq_len(nrow(news_events)),
+    used_news_ids
+  )
   
-  # Prevent the same news twice in a row
-  while (news_id == last_news_id) {
-    news_id <- sample(1:nrow(news_events), 1)
+  # Reset the pool when all news events have been used
+  if (length(available_news) == 0) {
+    used_news_ids <<- integer(0)
+    
+    available_news <- setdiff(
+      seq_len(nrow(news_events)),
+      last_news_id
+    )
   }
+  
+  # Randomly select an available news event
+  news_id <- available_news[
+    sample.int(length(available_news), 1)
+  ]
+  
+  # Record the selected news ID
+  used_news_ids <<- c(used_news_ids, news_id)
+  
   
   # Get selected news
   news <- news_events[news_id, ]
