@@ -95,9 +95,8 @@ random_news <- function(show_viewer = TRUE, phase = "middle") {
     return(NULL)
   }
   
-  # Prefer positive company news during the opening stage
-  if (phase == "opening") {
-    
+  # Start the game with positive company news
+  if (length(used_news_ids) == 0) {
     preferred_news <- available_news[
       news_events$price_change[available_news] > 0 &
         news_events$target[available_news] != "Overall Market"
@@ -108,17 +107,35 @@ random_news <- function(show_viewer = TRUE, phase = "middle") {
     }
   }
   
-  # Prefer negative news during the final stage
-  if (phase == "final") {
+  # Balance positive and negative news
+  if (length(used_news_ids) >= 2) {
     
-    preferred_news <- available_news[
-      news_events$price_change[available_news] < 0
-    ]
+    recent_ids <- tail(used_news_ids, 2)
     
-    if (length(preferred_news) > 0) {
-      available_news <- preferred_news
+    recent_changes <- news_events$price_change[recent_ids]
+    
+    if (all(recent_changes > 0)) {
+      
+      preferred_news <- available_news[
+        news_events$price_change[available_news] < 0
+      ]
+      
+      if (length(preferred_news) > 0) {
+        available_news <- preferred_news
+      }
+      
+    } else if (all(recent_changes < 0)) {
+      
+      preferred_news <- available_news[
+        news_events$price_change[available_news] > 0
+      ]
+      
+      if (length(preferred_news) > 0) {
+        available_news <- preferred_news
+      }
     }
   }
+  
   
   
   # Randomly select an available news event
