@@ -72,6 +72,24 @@ random_news <- function(show_viewer = TRUE, phase = "middle") {
     used_news_ids
   )
   
+  # Prevent conflicting monetary policy news
+  if (11L %in% used_news_ids) {
+    available_news <- setdiff(available_news, 12L)
+  }
+  
+  if (12L %in% used_news_ids) {
+    available_news <- setdiff(available_news, 11L)
+  }
+  
+  # Avoid releasing news about the same target too frequently
+  recent_ids <- tail(used_news_ids, 2)
+  
+  recent_targets <- news_events$target[recent_ids]
+  
+  available_news <- available_news[
+    !(news_events$target[available_news] %in% recent_targets)
+  ]
+  
   # Stop when all news events have been published
   if (length(available_news) == 0) {
     return(NULL)
