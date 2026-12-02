@@ -24,7 +24,7 @@
 
 run_game <- function(duration = 180, starting_cash = 1000,
                     show_news_viewer = FALSE,
-                    mode = c("turns", "timed"), turns = 30) {
+                    mode = c("turns", "timed"), turns = 20) {
   if (!interactive()) {
     stop("Run run_game() in the R or RStudio console.")
   }
