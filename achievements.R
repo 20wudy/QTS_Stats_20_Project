@@ -4,6 +4,9 @@
 
 
 display_achievements <- function(market) {
+  wins_goal <- 10L
+  sector_goal <- 3L
+  
   # Table of achievements at the beginning
   df_achievements <- data.frame(
     name_1 = c("first_win","ten_wins","three_sectors","beat_bots"),
@@ -26,17 +29,18 @@ display_achievements <- function(market) {
   }
   
   # Ten Wins
-  if (win_sales >= 10){
+  if (win_sales >= wins_goal){
     df_achievements$unlocked[df_achievements$name_1 == "ten_wins"] <- TRUE
   }
   
   # Three sectors
   trade_stocks <- market$trades$ticker[market$trades$player == "Player"]
   
-  # Number of different stocks
-  stock_number <- length(unique(trade_stocks))
+  # Count different sectors represented by the player's trades.
+  traded_sectors <- market$stocks$sector[market$stocks$ticker %in% trade_stocks]
+  sector_count <- length(unique(traded_sectors))
   
-  if (stock_number >= 3) {
+  if (stock_number >= sector_goal) {
     df_achievements$unlocked[df_achievements$name_1 == "three_sectors"] <- TRUE
   }
   
@@ -61,6 +65,9 @@ display_achievements <- function(market) {
   
   # panel
   cat("$$$$$$$$$$$$$$$$------  Achievements Panel  ------$$$$$$$$$$$$$$$$\n")
+  
+  cat(sprintf("Profitable sells: %d / %d\n", win_sales, wins_goal))
+  cat(sprintf("Sectors traded: %d / %d\n", sector_count, sector_goal))
   
   # First win
   if (df_achievements$unlocked[1] == TRUE){

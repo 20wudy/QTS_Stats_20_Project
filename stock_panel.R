@@ -14,7 +14,7 @@
 
 
 update_panel <- function(stocks, price_history,
-                         news_history, remaining_time) {
+                         news_history, remaining_time, time_unit = "seconds") {
   
   # 1. Calculate percentage changes.
   change <- (
@@ -52,7 +52,7 @@ update_panel <- function(stocks, price_history,
   
   text(
     0.02, 0.86,
-    paste("Time remaining:", remaining_time, "seconds"),
+    paste("Remaining:", remaining_time, time_unit),
     adj = 0
   )
   
@@ -133,7 +133,7 @@ update_panel <- function(stocks, price_history,
       range(price_history$time),
       range(price_history$price),
       type = "n",
-      xlab = "Time",
+      xlab = if (time_unit == "turns") "Turn" else "Time (seconds)",
       ylab = "Price (USD)",
       main = "Stock Price History"
     )

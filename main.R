@@ -23,12 +23,18 @@
 
 
 run_game <- function(duration = 180, starting_cash = 1000,
-                     show_news_viewer = FALSE) {
+                    how_news_viewer = FALSE,
+                    mode = c("turns", "timed"), turns = 30) {
   if (!interactive()) {
     stop("Run run_game() in the R or RStudio console.")
   }
-  stopifnot(is.numeric(duration), length(duration) == 1L,
-            is.finite(duration), duration > 0, duration == floor(duration))
+  mode <- match.arg(mode)
+  round_length <- if (mode == "turns") turns else duration
+  stopifnot(is.numeric(round_length), length(round_length) == 1L,
+            is.finite(round_length), round_length > 0,
+            round_length == floor(round_length),
+            is.numeric(starting_cash), length(starting_cash) == 1L,
+            is.finite(starting_cash), starting_cash > 0)
   
   source("market.R", local = TRUE)
   source("news.R", local = TRUE)
@@ -37,14 +43,17 @@ run_game <- function(duration = 180, starting_cash = 1000,
   source("achievements.R", local = TRUE)
   source("player_panel.R", local = TRUE)
   
-  market <- start_market(duration = duration, starting_cash = starting_cash)
+  market <- start_market(duration = round_length, starting_cash = starting_cash,
+                        players = c("Player", "Random Bot", "News Bot"))
+  market$latest_headline <- "No news yet."
   starting_prices <- setNames(market$stocks$price, market$stocks$ticker)
   bots <- init_bots(market$starting_cash, market$stocks$ticker)
-  bots$accounts$random$player <- "Bot 1"
-  bots$accounts$news$player <- "Bot 2"
+  bots$accounts$random$player <- "Random Bot"
+  bots$accounts$news$player <- "News Bot"
   
   elapsed <- 0L
-  news_times <- cumsum(sample(3:10, 5, replace = TRUE))
+  news_intervals <- if (mode == "turns") 2:5 else 3:10
+  news_times <- cumsum(sample(news_intervals, 5, replace = TRUE))
   latest_news <- NULL
   price_history <- list()
   
@@ -57,16 +66,20 @@ run_game <- function(duration = 180, starting_cash = 1000,
   }
   
   bot_trade <- function(account, ticker, side, quantity) {
+    previous_count <- nrow(market$trades)
     market <<- place_order(market, account$player, ticker, side, quantity)
+    if (nrow(market$trades) > previous_count) {
+      trade <- market$trades[previous_count + 1L, ]
+      cat(sprintf("%s: %s %d %s at $%.2f\n", trade$player, trade$side,
+                  trade$shares, trade$ticker, trade$price))
+      }
     account$cash <- market$accounts$cash[market$accounts$player == account$player]
     holdings <- market$holdings[market$holdings$player == account$player, ]
     account$holdings <- setNames(holdings$shares, holdings$ticker)
     account
   }
   
-  get_market <- function() {
-    target_time <- min(duration, floor(proc.time()[["elapsed"]] - start_time))
-    
+  advance_market <- function(target_time) {
     while (market$active && elapsed < target_time) {
       elapsed <<- elapsed + 1L
       market <<- market_tick(market)
@@ -74,6 +87,7 @@ run_game <- function(duration = 180, starting_cash = 1000,
       if (market$active && elapsed %in% news_times) {
         event <- random_news(show_viewer = show_news_viewer)
         market <<- apply_news(market, event$target, event$price_change)
+        market$latest_headline <<- event$topics
         latest_news <<- list(
           event_id = nrow(news_history),
           tickers = news_tickers(market$stocks, event$target),
@@ -91,9 +105,28 @@ run_game <- function(duration = 180, starting_cash = 1000,
     market
   }
   
+  get_market <- function() {
+    if (mode == "timed") {
+      target_time <- min(round_length, floor(proc.time()[["elapsed"]] - start_time))
+      return(advance_market(target_time))
+      }
+    market
+  }
+
+  wait_turn <- function() {
+    advance_market(elapsed + 1L)
+  }
+  
   submit_order <- function(ticker, side, quantity) {
+    previous_count <- nrow(market$trades)
     market <<- place_order(market, "Player", ticker, side, quantity)
-    record_prices()
+    cat(market$message, "\n")
+    if (nrow(market$trades) > previous_count) {
+      record_prices()
+      if (mode == "turns") {
+        return(wait_turn())
+      }
+    }
     market
   }
   
@@ -102,12 +135,14 @@ run_game <- function(duration = 180, starting_cash = 1000,
     panel_stocks$current_price <- panel_stocks$price
     panel_stocks$start_price <- unname(starting_prices[panel_stocks$ticker])
     update_panel(panel_stocks, do.call(rbind, price_history),
-                 news_history, market$seconds_left)
+                 news_history, market$seconds_left,
+                 time_unit = if (mode == "turns") "turns" else "seconds")
   }
   
   record_prices()
   start_time <- proc.time()[["elapsed"]]
-  player_panel(get_market, submit_order, show_stocks)
+  player_panel(get_market, submit_order, show_stocks, starting_prices,
+               wait_turn = if (mode == "turns") wait_turn else NULL)
   
   if (market$active) {
     market <- end_market(market)

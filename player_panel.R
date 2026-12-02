@@ -17,7 +17,8 @@
 
 cash <- 1000
 
-player_panel <- function(get_market, submit_order, show_stocks) {
+player_panel <- function(get_market, submit_order, show_stocks, starting_prices,
+                         wait_turn = NULL) {
 
 # 1. Display available cash and portfolio value.
 display_info <- function(player)
@@ -90,9 +91,19 @@ display_order <- function(n, q)
 
 # 9. Display Buy and Sell choices.
 market <- get_market()
+time_unit <- if (is.null(wait_turn)) "seconds" else "turns"
+if (!is.null(wait_turn)) {
+  cat("A completed trade or option 13 advances the market one turn.\n")
+}
 while (market$active) {
-  print("------ Player Panel ------")
-  cat("Time remaining:", market$seconds_left, "seconds\n")
+  cat("\n------ Player Panel ------\n")
+  cat("Remaining:", market$seconds_left, time_unit, "\n")
+  quotes <- market$stocks[c("ticker", "price")]
+  changes <- 100 * (quotes$price / starting_prices[quotes$ticker] - 1)
+  quotes$price <- sprintf("$%.2f", quotes$price)
+  quotes$change <- sprintf("%+.2f%%", changes)
+  print(quotes, row.names = FALSE)
+  cat("Latest headline:", market$latest_headline, "\n")
   print("1. My Info")
   print("2. Returns")
   print("3. My holdings")
@@ -105,11 +116,17 @@ while (market$active) {
   print("10. Exit round")
   print("11. Stock chart and news")
   print("12. Achievements")
-  
+  if (!is.null(wait_turn)) {
+    print("13. Wait one turn")
+  }
   choice <- trimws(readline("Choose (Enter to refresh): "))
   market <- get_market()
   if (!market$active || choice == "10") {
     break
+  }
+  if (choice == "13" && !is.null(wait_turn)) {
+    market <- wait_turn()
+    next
   }
   
   stocks <- market$stocks$ticker
@@ -153,7 +170,6 @@ while (market$active) {
       display_order(n, q)
       side <- if (choice == "8") "buy" else "sell"
       market <- submit_order(stocks[n], side, q)
-      print(market$message)
     }
   } else if (choice != "") {
     switch(choice,
