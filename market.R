@@ -137,6 +137,9 @@ news_tickers <- function(stocks, target) {
     return(stocks$ticker)
   }
   
+  return(intersect(stocks$ticker, target))
+}
+  
   news_to_stocks <- c(
     "NVIDIA (NVDA)" = "NVCT",
     "Tesla (TSLA)" = "NVCT",
