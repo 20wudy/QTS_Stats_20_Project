@@ -60,7 +60,24 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL,
     can_sell <- side == "sell" && random_account$holdings[[ticker]] > 0
     
     if (can_buy || can_sell) {
-      bots$accounts$random <- trade(random_account, ticker, side, 1L)
+      
+      if (can_buy) {
+        max_quantity <- min(
+          5,
+          floor(random_account$cash / prices[[ticker]])
+        )
+      } else {
+        max_quantity <- min(
+          5,
+          random_account$holdings[[ticker]]
+        )
+      }
+      
+      quantity <- sample(seq_len(max_quantity), 1L)
+      
+      bots$accounts$random <- trade(
+        random_account, ticker, side, quantity
+      )
     }
   }
   
@@ -75,14 +92,32 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL,
     if (news$price_change > 0) {
       affordable <- affected[prices[affected] <= news_account$cash]
       if (length(affordable) > 0) {
-        bots$accounts$news <- trade(news_account, affordable[[1L]], "buy", 1L)
+        ticker <- affordable[[1L]]
+        
+        quantity <- min(
+          5,
+          floor(news_account$cash / prices[[ticker]])
+        )
+        
+        bots$accounts$news <- trade(
+          news_account, ticker, "buy", quantity
+        )
         return(bots)
       }
     } else if (news$price_change < 0) {
       dip_candidates <- setdiff(dip_candidates, affected)
       held <- affected[news_account$holdings[affected] > 0]
       if (length(held) > 0) {
-        bots$accounts$news <- trade(news_account, held[[1L]], "sell", 1L)
+        ticker <- held[[1L]]
+        
+        quantity <- min(
+          5,
+          news_account$holdings[[ticker]]
+        )
+        
+        bots$accounts$news <- trade(
+          news_account, ticker, "sell", quantity
+        )
         return(bots)
       }
     }
@@ -94,7 +129,15 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL,
   price_ratio <- prices[affordable] / previous_prices[affordable]
   if (length(price_ratio) > 0 && min(price_ratio) <= 0.99) {
     ticker <- affordable[[which.min(price_ratio)]]
-    bots$accounts$news <- trade(news_account, ticker, "buy", 1L)
+    
+    quantity <- min(
+      5,
+      floor(news_account$cash / prices[[ticker]])
+    )
+    
+    bots$accounts$news <- trade(
+      news_account, ticker, "buy", quantity
+    )
   }
   
   bots
