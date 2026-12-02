@@ -22,7 +22,7 @@
 # 5. Test the complete application.
 
 
-run_game <- function(duration = 60, starting_cash = 1000,
+run_game <- function(duration = 180, starting_cash = 1000,
                      show_news_viewer = FALSE) {
   if (!interactive()) {
     stop("Run run_game() in the R or RStudio console.")
