@@ -52,10 +52,12 @@ run_game <- function(duration = 180, starting_cash = 1000,
   runbots$accounts$news$player <- "News Bot"
   
   elapsed <- 0L
-  news_intervals <- if (mode == "turns") 2:5 else 3:10
-  news_times <- cumsum(sample(news_intervals, 5, replace = TRUE))
+  news_intervals <- if (mode == "turns") 2:4 else 3:10
+  news_times <- c(1, 1 + cumsum(sample(news_intervals, 7, replace = TRUE)))
   latest_news <- NULL
   price_history <- list()
+  # Store ongoing news effects
+  pending_news <- list()
   
   record_prices <- function() {
     price_history[[elapsed + 1L]] <<- data.frame(
@@ -84,9 +86,39 @@ run_game <- function(duration = 180, starting_cash = 1000,
       elapsed <<- elapsed + 1L
       market <<- market_tick(market)
       
+      # Apply ongoing news effects
+      if (market$active && length(pending_news) > 0) {
+        
+        for (i in seq_along(pending_news)) {
+          
+          effect <- pending_news[[i]]
+          
+          market <<- apply_news(
+            market,
+            effect$target,
+            effect$price_change
+          )
+          
+          pending_news[[i]]$remaining <<-
+            effect$remaining - 1L
+        }
+        
+        # Remove completed news effects
+        pending_news <<- Filter(
+          function(x) x$remaining > 0,
+          pending_news
+        )
+      }
+      
       if (market$active && elapsed %in% news_times) {
         event <- random_news(show_viewer = show_news_viewer)
-        market <<- apply_news(market, event$target, event$price_change)
+        # Spread the news impact over the next three turns
+        pending_news[[length(pending_news) + 1L]] <<- list(
+          target = event$target,
+          price_change = (1 + event$price_change)^(1 / 3) - 1,
+          remaining = 3L
+        )
+        
         market$latest_headline <<- event$topics
         latest_news <<- list(
           event_id = nrow(news_history),
