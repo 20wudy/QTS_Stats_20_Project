@@ -14,155 +14,447 @@
 
 
 update_panel <- function(stocks, price_history,
-                         news_history, remaining_time, time_unit = "seconds") {
+                         news_history, remaining_time) {
   
-  # 1. Calculate percentage changes.
-  change <- (
-    stocks$current_price / stocks$start_price - 1
-  ) * 100
+  # 1. Calculate percentage changes
+  
+  change <- (stocks$current_price /
+               stocks$start_price - 1) * 100
   
   
-  # 2. Choose colors.
-  # Green = up, red = down, black = no change.
-  colors <- ifelse(
-    change > 0, "green4",
-    ifelse(change < 0, "red", "black")
+  # 2. Dashboard colors
+  
+  bg_color <- "#F4F6F9"
+  card_color <- "#FFFFFF"
+  chart_color <- "#FFFFFF"
+  border_color <- "#DEE4EC"
+  text_color <- "#172B45"
+  muted_color <- "#64748B"
+  green_color <- "#16865E"
+  red_color <- "#D14B57"
+  gold_color <- "#C88D28"
+  
+  change_colors <- ifelse(
+    change > 0, green_color,
+    ifelse(change < 0, red_color, muted_color)
+  )
+  
+  line_colors <- setNames(
+    rep(c("#16865E", "#8B6AC7", "#3478C7",
+          "#D14B57", "#C88D28"),
+        length.out = nrow(stocks)),
+    stocks$ticker
   )
   
   
-  # 3. Create the stock information panel.
+  # 3. Set up the dashboard
   
-  # Save the current plot settings.
   old_par <- par(no.readonly = TRUE)
-  
-  # Restore the settings when the function finishes.
   on.exit(par(old_par))
   
-  # Put two plots side by side.
-  par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+  par(
+    mfrow = c(1, 1),
+    mar = c(0, 0, 0, 0),
+    oma = c(0, 0, 0, 0),
+    bg = bg_color,
+    xaxs = "i",
+    yaxs = "i",
+    family = "sans"
+  )
   
   plot.new()
   
-  text(
-    0.02, 0.96,
-    "STOCK PRICE PANEL",
-    adj = 0,
-    cex = 1
+  plot.window(
+    xlim = c(0, 100),
+    ylim = c(0, 100)
+  )
+  
+  rect(
+    0, 0, 100, 100,
+    col = bg_color,
+    border = NA
+  )
+  
+  # Adjust text size to the plot window
+  
+  font_scale <- max(
+    0.4,
+    min(1, par("pin")[1] / 8,
+        par("pin")[2] / 6)
+  )
+  
+  
+  # 4. Remaining time
+  
+  rect(
+    75, 89, 97, 97,
+    col = card_color,
+    border = border_color
   )
   
   text(
-    0.02, 0.86,
-    paste("Remaining:", remaining_time, time_unit),
-    adj = 0
+    86, 95,
+    "TIME REMAINING",
+    col = muted_color,
+    cex = 0.85 * font_scale
+  )
+  
+  time_left <- max(0, ceiling(remaining_time))
+  
+  time_label <- sprintf(
+    "%02d:%02d",
+    as.integer(time_left %/% 60),
+    as.integer(time_left %% 60)
+  )
+  
+  text(
+    86, 91.5,
+    time_label,
+    col = gold_color,
+    font = 2,
+    cex = 1.7 * font_scale
+  )
+  
+  segments(
+    3, 87, 97, 87,
+    col = border_color
   )
   
   
-  # 4. Display stock names, prices and changes.
-  for (i in seq_len(nrow(stocks))) {
+  # 5. Stock price cards
+  
+  n <- nrow(stocks)
+  gap <- 1.5
+  
+  card_width <- (94 - (n - 1) * gap) / n
+  
+  for (i in seq_len(n)) {
     
-    stock_line <- paste0(
-      stocks$name[i], " (", stocks$ticker[i], "): $",
-      round(stocks$current_price[i], 2), "  ",
-      round(change[i], 2), "%"
+    left <- 3 + (i - 1) * (card_width + gap)
+    right <- left + card_width
+    
+    rect(
+      left, 68, right, 84,
+      col = card_color,
+      border = border_color
     )
     
+    # Stock ticker
+    
     text(
-      0.02,
-      0.76 - (i - 1) * 0.065,
-      stock_line,
+      left + 1.5, 80.8,
+      stocks$ticker[i],
       adj = 0,
-      col = colors[i],
-      cex = 0.8
+      col = muted_color,
+      font = 2,
+      cex = 1.1 * font_scale
+    )
+    
+    # Current price
+    
+    text(
+      left + 1.5, 76,
+      sprintf("$%.2f", stocks$current_price[i]),
+      adj = 0,
+      col = text_color,
+      font = 2,
+      cex = 1.45 * font_scale
+    )
+    
+    # Percentage change
+    
+    text(
+      left + 1.5, 71,
+      sprintf("%+.2f%%", change[i]),
+      adj = 0,
+      col = change_colors[i],
+      cex = 1.1 * font_scale
     )
   }
   
   
-  # 5. Display recent news.
-  text(
-    0.02, 0.45,
-    "RECENT NEWS",
-    adj = 0,
-    cex = 1.1
+  # 6. Market performance chart
+  
+  rect(
+    3, 27, 97, 65,
+    col = chart_color,
+    border = border_color
   )
   
+  text(
+    6, 62,
+    "MARKET PERFORMANCE",
+    adj = 0,
+    col = text_color,
+    font = 2,
+    cex = 1.3 * font_scale
+  )
+  
+  text(
+    94, 62,
+    "Stock price (USD)",
+    adj = 1,
+    col = muted_color,
+    cex = 0.9 * font_scale
+  )
+  
+  # Chart boundaries
+  
+  chart_left <- 12
+  chart_right <- 93
+  chart_bottom <- 36
+  chart_top <- 57
+  
+  if (nrow(price_history) > 0) {
+    
+    # Calculate price range
+    
+    price_min <- min(price_history$price)
+    price_max <- max(price_history$price)
+    
+    price_ticks <- pretty(
+      c(price_min, price_max),
+      n = 5
+    )
+    
+    y_min <- min(price_ticks)
+    y_max <- max(price_ticks)
+    
+    # Calculate time range
+    
+    time_min <- 0
+    time_max <- max(1, price_history$time)
+    
+    # Convert time into chart coordinates
+    
+    scale_x <- function(x) {
+      chart_left +
+        (x - time_min) /
+        (time_max - time_min) *
+        (chart_right - chart_left)
+    }
+    
+    # Convert price into chart coordinates
+    
+    scale_y <- function(y) {
+      chart_bottom +
+        (y - y_min) /
+        (y_max - y_min) *
+        (chart_top - chart_bottom)
+    }
+    
+    # Horizontal grid lines and price labels
+    
+    for (p in price_ticks) {
+      
+      y <- scale_y(p)
+      
+      segments(
+        chart_left, y,
+        chart_right, y,
+        col = border_color,
+        lty = 2
+      )
+      
+      text(
+        chart_left - 1.5, y,
+        paste0("$", format(p, trim = TRUE)),
+        adj = 1,
+        col = muted_color,
+        cex = 0.8 * font_scale
+      )
+    }
+    
+    # Time axis
+    
+    time_ticks <- pretty(
+      c(time_min, time_max),
+      n = 5
+    )
+    
+    time_ticks <- time_ticks[
+      time_ticks >= time_min &
+        time_ticks <= time_max
+    ]
+    
+    for (t in time_ticks) {
+      
+      text(
+        scale_x(t), chart_bottom - 2,
+        t,
+        col = muted_color,
+        cex = 0.8 * font_scale
+      )
+    }
+    
+    text(
+      52.5, 31.5,
+      "Time (seconds)",
+      col = muted_color,
+      cex = 0.8 * font_scale
+    )
+    
+    # Draw stock price history
+    
+    for (tk in stocks$ticker) {
+      
+      history <- price_history[
+        price_history$ticker == tk, ]
+      
+      history <- history[
+        order(history$time), ]
+      
+      if (nrow(history) > 0) {
+        
+        lines(
+          scale_x(history$time),
+          scale_y(history$price),
+          col = line_colors[tk],
+          lwd = 2
+        )
+        
+        # Highlight the latest price
+        
+        points(
+          scale_x(tail(history$time, 1)),
+          scale_y(tail(history$price, 1)),
+          pch = 16,
+          col = line_colors[tk],
+          cex = 0.75 * font_scale
+        )
+      }
+    }
+    
+  } else {
+    
+    text(
+      50, 47,
+      "No price history yet.",
+      col = muted_color,
+      cex = font_scale
+    )
+  }
+  
+  
+  # 7. Stock legend
+  
+  legend_positions <- seq(
+    17, 83,
+    length.out = n
+  )
+  
+  for (i in seq_len(n)) {
+    
+    points(
+      legend_positions[i] - 3, 29,
+      pch = 16,
+      col = line_colors[i],
+      cex = font_scale
+    )
+    
+    text(
+      legend_positions[i], 29,
+      stocks$ticker[i],
+      adj = 0,
+      col = muted_color,
+      cex = 0.85 * font_scale
+    )
+  }
+  
+  
+  # 8. Latest market news
+  
+  rect(
+    3, 3, 97, 24,
+    col = card_color,
+    border = border_color
+  )
+  
+  text(
+    6, 21,
+    "LATEST MARKET NEWS",
+    adj = 0,
+    col = text_color,
+    font = 2,
+    cex = 1.2 * font_scale
+  )
+  
+  # Select the three most recent news events
+  
   recent <- tail(news_history, 3)
+  
+  # Display newest news first
+  
+  if (nrow(recent) > 0) {
+    
+    recent <- recent[
+      rev(seq_len(nrow(recent))), ,
+      drop = FALSE
+    ]
+  }
   
   if (nrow(recent) == 0) {
     
     text(
-      0.02, 0.36,
+      6, 12,
       "No news yet.",
-      adj = 0
+      adj = 0,
+      col = muted_color,
+      cex = font_scale
     )
     
   } else {
     
     for (i in seq_len(nrow(recent))) {
       
-      headline <- paste(
-        recent$timestamp[i],
-        recent$headline[i]
+      y <- 16 - (i - 1) * 5.5
+      
+      headline <- recent$headline[i]
+      
+      # Adjust headline size to fit the panel
+      
+      headline_cex <- 0.9 * font_scale
+      
+      headline_width <- strwidth(
+        headline,
+        cex = headline_cex
       )
+      
+      if (headline_width > 83) {
+        headline_cex <- headline_cex *
+          83 / headline_width
+      }
+      
+      # News bullet
+      
+      points(
+        6, y,
+        pch = 16,
+        col = gold_color,
+        cex = 0.8 * font_scale
+      )
+      
+      # News headline
       
       text(
-        0.02,
-        0.36 - (i - 1) * 0.10,
-        paste(strwrap(headline, width = 32), collapse = "\n"),
-        adj = c(0, 1),
-        cex = 0.65
+        9, y,
+        headline,
+        adj = 0,
+        col = text_color,
+        cex = headline_cex
       )
+      
+      # Separator between news events
+      
+      if (i < nrow(recent)) {
+        
+        segments(
+          6, y - 2.75,
+          94, y - 2.75,
+          col = border_color
+        )
+      }
     }
-  }
-  
-  
-  # 6. Display a stock price history chart.
-  if (nrow(price_history) == 0) {
-    
-    plot.new()
-    title("Stock Price History")
-    text(0.5, 0.5, "No price history yet.")
-    
-  } else {
-    
-    tickers <- unique(price_history$ticker)
-    
-    # Colors distinguish different stocks.
-    line_colors <- rainbow(length(tickers))
-    
-    plot(
-      range(price_history$time),
-      range(price_history$price),
-      type = "n",
-      xlab = if (time_unit == "turns") "Turn" else "Time (seconds)",
-      ylab = "Price (USD)",
-      main = "Stock Price History"
-    )
-    
-    for (i in seq_along(tickers)) {
-      
-      stock_history <- price_history[
-        price_history$ticker == tickers[i],
-      ]
-      
-      stock_history <- stock_history[
-        order(stock_history$time),
-      ]
-      
-      lines(
-        stock_history$time,
-        stock_history$price,
-        type = "o",
-        col = line_colors[i]
-      )
-    }
-    
-    legend(
-      "topleft",
-      legend = tickers,
-      col = line_colors,
-      lty = 1,
-      cex = 0.8
-    )
   }
 }
 
