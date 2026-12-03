@@ -1,9 +1,3 @@
-
-# ==========================================
-# QTS - Stock Price Panel
-# Responsible: Sijiu Xie
-# ==========================================
-
 update_panel <- function(stocks, price_history,
                          news_history, remaining_time,
                          time_unit = "seconds") {
