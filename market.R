@@ -7,7 +7,7 @@ stocks <- data.frame(
   volatility = c(0.012, 0.005, 0.010, 0.008, 0.020)
 )
 
-# Simulate everyday normal price changes.
+# Simulate price changes.
 update_prices <- function(stocks) {
   for (i in seq_len(nrow(stocks))) {
     possibility <- sample(c(-1, 0, 1), size = 1, prob = c(0.25, 0.30, 0.45))
@@ -19,7 +19,7 @@ update_prices <- function(stocks) {
   return(stocks)
 }
 
-# Start a round with equal cash and zero holdings for everyone.
+# Start with equal cash and zero holdings for everyone.
 start_market <- function(duration = 60,
                          starting_cash = 1000,
                          players = c("Player", "Bot 1", "Bot 2")) {
@@ -54,7 +54,7 @@ start_market <- function(duration = 60,
   ))
 }
 
-# Reset prices, accounts, holdings, trades, and the clock.
+# Reset values
 reset_market <- function(market) {
   return(start_market(
     duration=market$duration, 
@@ -63,7 +63,7 @@ reset_market <- function(market) {
     ))
 }
 
-# Rank players by cash + the current value of their shares.
+# Rank
 rank_players <- function(market) {
   rankings <- market$accounts
   rankings$total_assets <- rankings$cash
@@ -91,7 +91,7 @@ rank_players <- function(market) {
   return(rankings)
 }
 
-# End and save the final rankings.
+# End and save
 end_market <- function(market) {
   market$active <- FALSE
   market$seconds_left <- 0
@@ -113,8 +113,7 @@ market_tick <- function(market) {
   return(market)
 }
 
-# Apply news as a factor affect stocks.
-# Translate a news target to the fictional market tickers.
+# Apply news as a factor affecting stocks.
 news_tickers <- function(stocks, target) {
   if (target == "Overall Market") {
     return(stocks$ticker)
@@ -143,7 +142,7 @@ apply_news <- function(market, target, price_change) {
   return(market)
 }
 
-# Process buy and sell orders for both players and bots.
+# Process buy and sell orders
 place_order <- function(market, player, ticker, side, quantity) {
   if (market$active==FALSE) {
     market$message <- "The round has ended."
