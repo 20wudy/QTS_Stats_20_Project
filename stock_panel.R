@@ -165,6 +165,7 @@ update_panel <- function(stocks, price_history,
     )
   }
   
+
   
   # 6. Market performance chart
   
