@@ -31,7 +31,7 @@ display_achievements <- function(market) {
   # Three Sectors
   trade_stocks <- market$trades$ticker[market$trades$player == "Player"]
   
-  # Count different sectors represented by the player's trades.
+  # Count player's different sectors 
   traded_sectors <- market$stocks$sector[market$stocks$ticker %in% trade_stocks]
   sector_count <- length(unique(traded_sectors))
   
