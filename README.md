@@ -35,10 +35,10 @@ In timed mode, the market catches up when you submit an input. Press **Enter** a
 
 | File | Purpose |
 |---|---|
-| `main.R` | Starts the game and coordinates turns, news, bots, and price history. |
-| `market.R` | Updates prices, processes orders, tracks accounts, and calculates rankings. |
-| `bots.R` | Defines the Random Bot and News Bot trading strategies. |
+| `main.R` | Starts game, coordinates turns, news, bots, and price history. |
+| `market.R` | Updates prices, processes orders, tracks accounts, and rankings. |
+| `bots.R` | Random Bot and News Bot trading strategies. |
 | `news.R` | Selects headlines and records published news. |
-| `player_panel.R` | Displays the console menu and handles player input. |
+| `player_panel.R` | Displays console menu and handles player input. |
 | `stock_panel.R` | Plots stock price history and displays recent headlines. |
 | `achievements.R` | Tracks profitable sales, sectors traded, and whether the player beat both bots. |
