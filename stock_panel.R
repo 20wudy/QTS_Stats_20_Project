@@ -10,23 +10,20 @@ update_panel <- function(stocks, price_history,
   
   # 2. Dashboard colors
   
-  bg_color <- "#F4F6F9"
-  card_color <- "#FFFFFF"
-  border_color <- "#DEE4EC"
-  text_color <- "#172B45"
-  muted_color <- "#64748B"
-  green_color <- "#16865E"
-  red_color <- "#D14B57"
-  gold_color <- "#C88D28"
+  bg_color <- "gray96"
+  card_color <- "white"
+  border_color <- "gray88"
+  text_color <- "gray15"
+  muted_color <- "slategray"
+  green_color <- "seagreen4"
+  red_color <- "firebrick3"
+  gold_color <- "darkgoldenrod3"
   
-  change_colors <- ifelse(
-    change > 0, green_color,
-    ifelse(change < 0, red_color, muted_color)
-  )
+  change_colors <- ifelse(change > 0, green_color,
+                          ifelse(change < 0, red_color, muted_color))
   
   line_colors <- setNames(
-    rep(c("#16865E", "#8B6AC7", "#3478C7",
-          "#D14B57", "#C88D28"),
+    rep(c(green_color, "mediumpurple3", "steelblue", red_color, gold_color),
         length.out = nrow(stocks)),
     stocks$ticker
   )
@@ -44,15 +41,13 @@ update_panel <- function(stocks, price_history,
     bg = bg_color,
     xaxs = "i",
     yaxs = "i",
-    family = "sans"
-  )
+    family = "sans")
   
   plot.new()
   
   plot.window(
     xlim = c(0, 100),
-    ylim = c(0, 100)
-  )
+    ylim = c(0, 100))
   
   rect(
     0, 0, 100, 100,
