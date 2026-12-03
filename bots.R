@@ -1,5 +1,4 @@
-# Call once at the start of each round using the player's starting cash amount.
-init_bots <- function(starting_cash, tickers) {
+# initialize 
   account <- list(
     cash = starting_cash,
     holdings = setNames(integer(length(tickers)), tickers)
@@ -13,12 +12,7 @@ init_bots <- function(starting_cash, tickers) {
   )
 }
 
-# Call from the game clock and keep the returned state for the next tick.
-# prices is a named numeric vector keyed by ticker.
-# news is NULL or a list with event_id (increasing for each publication),
-# tickers (affected market tickers), and price_change (signed decimal).
-# trade(account, ticker, side, quantity) returns the updated account, or the
-# original account if the order is rejected. Use the same function for players.
+# Call from game clock and keep the returned state for the next tick.
 
 run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL,
                      check_interval = 5) {
@@ -108,7 +102,7 @@ run_bots <- function(bots, elapsed, round_active, prices, trade, news = NULL,
     }
   }
   
-  # If no headline led to a trade, buy the largest affordable dip of 1% or more.
+
   comparable <- intersect(dip_candidates, names(previous_prices))
   affordable <- comparable[prices[comparable] <= news_account$cash]
   price_ratio <- prices[affordable] / previous_prices[affordable]
