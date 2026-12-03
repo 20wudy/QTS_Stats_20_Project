@@ -1,26 +1,9 @@
-# ==========================================
-# QTS - Player Panel
-# Responsible: Zican Huang
-# ==========================================
-
-# Tasks:
-# 1. Display available cash and portfolio value.
-# 2. Calculate overall returns.
-# 3. Display stock holdings and average purchase costs.
-# 4. Calculate unrealized profit and loss.
-# 5. Display recent transactions.
-# 6. Display player and bot rankings.
-# 7. Create stock selection and quantity inputs.
-# 8. Display estimated order values.
-# 9. Display Buy and Sell choices.
-# 10. Show trade confirmations and error messages.
-
 cash <- 1000
 
 player_panel <- function(get_market, submit_order, show_stocks, starting_prices,
                          wait_turn = NULL) {
 
-# 1. Display available cash and portfolio value.
+# Display available cash and portfolio value.
 display_info <- function(player)
 {
   print(paste("Cash: $", player$money))
@@ -29,7 +12,7 @@ display_info <- function(player)
   print(paste("Portfolio value: $", total))
 }
 
-# 2. Calculate overall returns.
+# Calculate overall returns.
 display_returns <- function(player)
 {
   total <- sum(player$amount * prices) + player$money
@@ -38,7 +21,7 @@ display_returns <- function(player)
   print(paste("Return:", round(percent, 2), "%"))
 }
 
-# 3. Display stock holdings and average purchase costs.
+# Display stock holdings and average purchase costs.
 display_holdings <- function(player)
 {
   data <- data.frame(Stock = stocks, Quantity = player$amount, AveCost = player$cost)
@@ -47,7 +30,7 @@ display_holdings <- function(player)
   print(data)
 }
 
-# 4. Calculate unrealized profit and loss.
+# Calculate unrealized profit and loss.
 display_profit <- function(player)
 {
   profit <- sum((prices - player$cost) * player$amount)
@@ -55,7 +38,7 @@ display_profit <- function(player)
   print(paste("Profit and Loss: $", round(profit, 2)))
 }
 
-# 5. Display recent transactions.
+# Display recent transactions.
 display_trades <- function(player)
 {
   print(tail(player$trades, 5))
@@ -67,13 +50,13 @@ display_profitable_sells <- function(player)
   print(paste("Profitable sells:", player$profitable_sells))
 }
 
-# 6. Display player and bot rankings.
+# Display player and bot rankings.
 display_rankings <- function(market) {
   print(rank_players(market))
 }
 
-# 7. Create stock selection and quantity inputs.
-# 8. Display estimated order values.
+# Create stock selection and quantity inputs.
+# Display estimated order values.
 display_order <- function(n, q)
 {
   total <- prices[n] * q
@@ -89,7 +72,7 @@ display_order <- function(n, q)
 }
 
 
-# 9. Display Buy and Sell choices.
+# Display Buy and Sell choices.
 market <- get_market()
 time_unit <- if (is.null(wait_turn)) "seconds" else "turns"
 if (!is.null(wait_turn)) {
