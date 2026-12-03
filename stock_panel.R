@@ -132,7 +132,7 @@ update_panel <- function(stocks, price_history,
       border = border_color
     )
     
-    # Stock ticker
+    # Ticker
     
     text(
       left + 1.5, 80.8,
@@ -143,7 +143,7 @@ update_panel <- function(stocks, price_history,
       cex = 1.1 * font_scale
     )
     
-    # Current stock price
+    # Stock price
     
     text(
       left + 1.5, 76,
@@ -206,7 +206,7 @@ update_panel <- function(stocks, price_history,
     price_min <- min(price_history$price)
     price_max <- max(price_history$price)
     
-    # Avoid a zero price range
+    # Avoid zero price range
     
     if (price_min == price_max) {
       price_min <- price_min - 1
@@ -386,7 +386,7 @@ update_panel <- function(stocks, price_history,
     cex = 1.2 * font_scale
   )
   
-  # Select the three most recent news events
+  # Select 3 most recent news events
   
   recent <- tail(news_history, 3)
   
