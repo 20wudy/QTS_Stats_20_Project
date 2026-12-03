@@ -2,7 +2,6 @@
 # create 15 news events
 news_events <- data.frame(
   id = 1:15,
-  
   topics = c(
     "NovaCircuit Announces Breakthrough in AI Chip Technology",
     "NovaCircuit Faces Major Chip Production Delays",
@@ -21,24 +20,9 @@ news_events <- data.frame(
     "Global Recession Fears Trigger Market Sell-Off"
   ),
   
-  time = rep("SIMULATED NEWS", 15),
-  
   target = c(
-    "NVCT",
-    "NVCT",
-    "HSBK",
-    "HSBK",
-    "EMGD",
-    "EMGD",
-    "CBPH",
-    "CBPH",
-    "ORLD",
-    "ORLD",
-    "Overall Market",
-    "Overall Market",
-    "Overall Market",
-    "Overall Market",
-    "Overall Market"
+    rep(c("NVCT", "HSBK", "EMGD", "CBPH", "ORLD"), each = 2),
+    rep("Overall Market", 5)
   ),
   
   price_change = c(
@@ -53,12 +37,8 @@ news_events <- data.frame(
   )
 )
 
-
-# Remember the previous news
-last_news_id <- 0
 used_news_ids <- integer(0)
 
-# Store published news
 news_history <- data.frame(
   headline = character(),
   timestamp = character()
@@ -66,99 +46,54 @@ news_history <- data.frame(
 
 random_news <- function(show_viewer = TRUE, phase = "middle") {
   
-  # Select unpublished news
-  available_news <- setdiff(
-    seq_len(nrow(news_events)),
-    used_news_ids
-  )
+  available <- setdiff(news_events$id, used_news_ids)
   
-  # Prevent conflicting monetary policy news
   if (11L %in% used_news_ids) {
-    available_news <- setdiff(available_news, 12L)
+    available <- setdiff(available, 12L)
+  } else if (12L %in% used_news_ids) {
+    available <- setdiff(available, 11L)
   }
   
-  if (12L %in% used_news_ids) {
-    available_news <- setdiff(available_news, 11L)
-  }
+  recent <- tail(used_news_ids, 2)
   
-  # Avoid releasing news about the same target too frequently
-  recent_ids <- tail(used_news_ids, 2)
+  available <- available[!news_events$target[available] %in% news_events$target[recent]]
   
-  recent_targets <- news_events$target[recent_ids]
-  
-  available_news <- available_news[
-    !(news_events$target[available_news] %in% recent_targets)
-  ]
-  
-  # Stop when all news events have been published
-  if (length(available_news) == 0) {
+  if (length(available) == 0) {
     return(NULL)
   }
   
-  # Start the game with positive company news
-  if (length(used_news_ids) == 0) {
-    preferred_news <- available_news[
-      news_events$price_change[available_news] > 0 &
-        news_events$target[available_news] != "Overall Market"
-    ]
+  if (length(used_news_ids) == 0) 
+    {
     
-    if (length(preferred_news) > 0) {
-      available_news <- preferred_news
+    available <- available[news_events$price_change[available] > 0 & news_events$target[available] != "Overall Market"]
+    
+  } else if (length(recent) == 2) {
+    
+    changes <- news_events$price_change[recent]
+    preferred <- integer(0)
+    
+    if (all(changes > 0)) {
+      preferred <- available[news_events$price_change[available] < 0]
+    } else if (all(changes < 0)) {
+      preferred <- available[news_events$price_change[available] > 0]
+    }
+    
+    if (length(preferred) > 0) {
+      available <- preferred
     }
   }
   
-  # Balance positive and negative news
-  if (length(used_news_ids) >= 2) {
-    
-    recent_ids <- tail(used_news_ids, 2)
-    
-    recent_changes <- news_events$price_change[recent_ids]
-    
-    if (all(recent_changes > 0)) {
-      
-      preferred_news <- available_news[
-        news_events$price_change[available_news] < 0
-      ]
-      
-      if (length(preferred_news) > 0) {
-        available_news <- preferred_news
-      }
-      
-    } else if (all(recent_changes < 0)) {
-      
-      preferred_news <- available_news[
-        news_events$price_change[available_news] > 0
-      ]
-      
-      if (length(preferred_news) > 0) {
-        available_news <- preferred_news
-      }
-    }
-  }
-  
-  
-  
-  # Randomly select an available news event
-  news_id <- available_news[
-    sample.int(length(available_news), 1)
-  ]
-  
-  # Record the selected news ID
-  used_news_ids <<- c(used_news_ids, news_id)
-  
-  
-  # Get selected news
+  news_id <- available[sample.int(length(available), 1L)]
   news <- news_events[news_id, ]
   
-  # Remember the news ID
-  last_news_id <<- news_id
+  used_news_ids <<- c(used_news_ids, news_id)
   
-  # Record headline and publication time
-  news_history[nrow(news_history) + 1, ] <<- list(
+  news_history[nrow(news_history) + 1L, ] <<- list(
     news$topics,
     as.character(Sys.time())
   )
-  return(invisible(news))
+  
+  invisible(news)
 }
 
 
