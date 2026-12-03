@@ -1,8 +1,3 @@
-# Achievements panel
-
-# Responsible : Jiayi Teng
-
-
 display_achievements <- function(market) {
   wins_goal <- 3L
   sector_goal <- 3L
