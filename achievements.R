@@ -28,7 +28,7 @@ display_achievements <- function(market) {
   }
   
   
-  # Three sectors
+  # Three Sectors
   trade_stocks <- market$trades$ticker[market$trades$player == "Player"]
   
   # Count different sectors represented by the player's trades.
@@ -64,7 +64,7 @@ display_achievements <- function(market) {
   cat(sprintf("Profitable sells: %d / %d\n", win_sales, wins_goal))
   cat(sprintf("Sectors traded: %d / %d\n", sector_count, sector_goal))
   
-  # First win
+  # First Win
   if (df_achievements$unlocked[1] == TRUE){
     cat("*Unlocked*   First Win\n")
   } else {
@@ -78,14 +78,14 @@ display_achievements <- function(market) {
   }
   
   
-  # Three sectors
+  # Three Sectors
   if (df_achievements$unlocked[3] == TRUE){
     cat("*Unlocked*  Three Sectors\n")
   } else {
     cat("*Locked*  Three Sectors\n")
   }
   
-  # Beat the bots
+  # Beat the Bots
   if (df_achievements$unlocked[4]== TRUE){
     cat("*Unlocked*  Beat the Bots\n")
   } else {
